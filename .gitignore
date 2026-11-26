@@ -1,0 +1,12 @@
+# Downloaded and generated data: reproducible from the scripts, too large to commit
+data/
+
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.idea
+
+# Test scratch output
+tests/fixtures/_out.fa
