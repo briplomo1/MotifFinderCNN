@@ -12,8 +12,13 @@ GATA1 K562 peaks pulled, cleaned and split by chromosome into
 Accessions and counts are in the top-level README. 28 checks across
 `tests/test_download_scripts.py` and `tests/test_build_peak_datasets.py`.
 
-Not done: the planted-motif generator, the three classical methods, the network,
-negatives, the evaluation code, the notebook, the video.
+Done (Dec 2): planted-motif generator, PWM toolbox, the three classical
+methods, negatives, the CNN, the evaluation code, and the experiment
+scripts (`docs/experiments.md`). Acceptance checks are in
+`tests/test_classical_motif_finders.py` and `tests/test_cnn_pipeline.py`.
+Results: `docs/results-report.md`.
+
+Not done: MEME Suite baseline, the notebook, the video.
 
 ## Shared conventions
 
@@ -45,7 +50,9 @@ picked no site). Every method returns the same object, so
    on validation loss (`train_cnn`).
 3. Filter-to-PWM conversion (`filters_to_pwms`, same file): for each filter, collect the subsequences
    that activate it above a threshold, count bases per position, normalize.
-4. `src/negative_sequences.py`: dinucleotide-preserving shuffle (Altschul–Erikson).
+4. `src/cnn_negative_examples.py`: the CNN's "not a binding site" examples,
+   made by shuffling each peak while keeping its adjacent-pair counts
+   (Altschul–Erikson), so the network can't win on GC content alone.
 
 **Dominic — classical methods and planted-motif generator**
 

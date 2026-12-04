@@ -1,0 +1,21 @@
+run C:\Projects\BioProject\results\cnn\CTCF_K562\filters32_width20_poolall_seed0 on cpu
+  made 50585 train negatives in 7s -> negatives_train_n50585_seed0.npz
+  train: 50585 peaks + 50585 negatives
+  made 3339 valid negatives in 1s -> negatives_valid_n3339_seed0.npz
+  valid: 3339 peaks + 3339 negatives
+  made 4741 test negatives in 1s -> negatives_test_n4741_seed0.npz
+  test: 4741 peaks + 4741 negatives
+epoch   1  train loss 0.3592  valid loss 0.2706  valid AUROC 0.9562  *best
+epoch   2  train loss 0.2552  valid loss 0.2461  valid AUROC 0.9627  *best
+epoch   3  train loss 0.2391  valid loss 0.2456  valid AUROC 0.9648  *best
+epoch   4  train loss 0.2319  valid loss 0.2348  valid AUROC 0.9660  *best
+epoch   5  train loss 0.2281  valid loss 0.2308  valid AUROC 0.9667  *best
+epoch   6  train loss 0.2257  valid loss 0.2289  valid AUROC 0.9675  *best
+epoch   7  train loss 0.2239  valid loss 0.2332  valid AUROC 0.9672
+epoch   8  train loss 0.2223  valid loss 0.2385  valid AUROC 0.9671
+epoch   9  train loss 0.2215  valid loss 0.2309  valid AUROC 0.9670
+epoch  10  train loss 0.2205  valid loss 0.2323  valid AUROC 0.9675
+epoch  11  train loss 0.2196  valid loss 0.2348  valid AUROC 0.9671
+
+test AUROC  trained 0.9697   untrained 0.4966
+MA0139.2: filter 30 similarity 0.986 (untrained best 0.733)  GGTCAATAGCGCCCCCTAGT vs GCCACCAGGGGGCGC  | JASPAR motif alone AUROC 0.9023

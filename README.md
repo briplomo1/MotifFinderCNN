@@ -1,12 +1,17 @@
-# Data retrieval — CS 4223 final project, group 17
+# Motif discovery — CS 4223 final project, group 17
 
 Bryan Palomo, Dominic Miller. Option C: Motif Discovery.
 
-This repository holds the data acquisition step only. The motif-finding
-algorithms and the CNN are written separately:
+Classical motif finders (median string, EM, Gibbs sampling) and a CNN,
+compared on planted-motif data with a known answer and on real ChIP-seq
+peaks (CTCF and GATA1 in K562).
 
 - CNN and filter interpretation — Bryan
-- Median string, EM, Gibbs sampling — Dominic
+- Median string, EM, Gibbs sampling, planted-motif generator — Dominic
+
+**To run the experiments and produce every table and figure, see
+[`docs/experiments.md`](docs/experiments.md).** Results:
+[`docs/results-report.md`](docs/results-report.md).
 
 ## What is here
 
@@ -16,14 +21,20 @@ scripts/download_jaspar_motifs.py   reference motif matrices (the answer key)
 scripts/download_encode_peaks.py    ENCODE ChIP-seq peak file for a factor + cell type
 scripts/build_peak_datasets.py      peaks -> de-duplicated, chromosome-split train/valid/test sets
 src/sequence_data.py                load_peak_split, encode/decode_sequences, one_hot_encode, read_fasta
-src/planted_motif_generator.py      (stub) random DNA with a known motif hidden in it
-src/motif_matrices.py               (stub) MotifResult, PWM building, information content, scanning
-src/classical_motif_finders.py      (stub) median string, EM, Gibbs sampling
-src/negative_sequences.py           (stub) dinucleotide shuffle for CNN negatives
-src/cnn_motif_finder.py             (stub) CNN build, training, filters -> PWMs
-src/evaluate_motifs.py              (stub) scoring against planted motifs, JASPAR, AUROC
+src/planted_motif_generator.py      random DNA with a known motif hidden in it
+src/motif_matrices.py               MotifResult, PWM building, information content, scanning
+src/classical_motif_finders.py      median string, EM, Gibbs sampling
+src/cnn_negative_examples.py        shuffled peaks = the CNN's "not a binding site" examples
+src/cnn_motif_finder.py             CNN build, training, filters -> PWMs
+src/evaluate_motifs.py              scoring against planted motifs, JASPAR, AUROC
+scripts/train_cnn.py                train the CNN on one peak dataset, save weights + metrics
+scripts/run_planted_experiments.py  all four methods on planted-motif sweeps
+scripts/run_real_data_experiments.py all methods + JASPAR on CTCF / GATA1 test chromosomes
+scripts/summarise_experiments.py    tables (results/experiments/summary.md) and figures
 tests/test_download_scripts.py      parsing checks against local fixtures, no network
 tests/test_build_peak_datasets.py   file selection, filtering, splits, encoding, no network
+tests/test_classical_motif_finders.py  generator + finder acceptance checks
+tests/test_cnn_pipeline.py          negatives, PWM helpers, AUROC, small CNN training run
 tests/fixtures/                     small stand-ins for the real file formats
 ```
 
@@ -35,9 +46,12 @@ worth knowing before you hit them.
 
 ```bash
 python -m venv .venv && .venv/Scripts/activate     # (source .venv/bin/activate on Linux/Colab)
-pip install -r requirements.txt
+pip install -r requirements.txt            # data scripts, classical methods, figures
+pip install -r requirements-cnn.txt        # adds PyTorch for the CNN
 python tests/test_download_scripts.py      # parsing, no network needed
 python tests/test_build_peak_datasets.py  # file selection, filtering, splits, encoding
+python tests/test_classical_motif_finders.py
+python tests/test_cnn_pipeline.py
 ```
 
 ## Getting the data (about 10 minutes, about 4 GB of disk)
@@ -123,5 +137,6 @@ small = load_peak_split("CTCF_K562", "train", strongest=200, central_width=100)
 small["sequences"]                                    # list[str] for median string / EM / Gibbs
 ```
 
-Only positives are stored. Negatives (dinucleotide shuffle, or genomic
-background) are generated on the model side.
+Only positives are stored. Negatives (dinucleotide shuffles) are made by
+`src/cnn_negative_examples.py` and cached by `scripts/train_cnn.py` as
+`data/processed/<dataset>/negatives_<split>_n<count>_seed<seed>.npz`.

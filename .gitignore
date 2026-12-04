@@ -10,3 +10,4 @@ __pycache__/
 
 # Test scratch output
 tests/fixtures/_out.fa
+*.pt

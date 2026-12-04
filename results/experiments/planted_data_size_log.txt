@@ -1,0 +1,17 @@
+15 runs x 4 methods on 15 workers
+[1/15] sequence_count_easy {'sequence_count': 20, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 1  (16s)
+[2/15] sequence_count_easy {'sequence_count': 20, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 2  (17s)
+[3/15] sequence_count_easy {'sequence_count': 20, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 0  (17s)
+[4/15] sequence_count_easy {'sequence_count': 100, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 0  (49s)
+[5/15] sequence_count_easy {'sequence_count': 100, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 2  (49s)
+[6/15] sequence_count_easy {'sequence_count': 100, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 1  (50s)
+[7/15] sequence_count_easy {'sequence_count': 250, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 2  (109s)
+[8/15] sequence_count_easy {'sequence_count': 250, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 0  (110s)
+[9/15] sequence_count_easy {'sequence_count': 250, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 1  (112s)
+[10/15] sequence_count_easy {'sequence_count': 1000, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 0  (400s)
+[11/15] sequence_count_easy {'sequence_count': 1000, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 2  (408s)
+[12/15] sequence_count_easy {'sequence_count': 1000, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 1  (422s)
+[13/15] sequence_count_easy {'sequence_count': 2500, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 1  (835s)
+[14/15] sequence_count_easy {'sequence_count': 2500, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 0  (1019s)
+[15/15] sequence_count_easy {'sequence_count': 2500, 'sequence_length': 200, 'motif_length': 8, 'substitution_count': 1, 'fraction_with_motif': 1.0, 'allow_reverse_strand': False} seed 2  (1025s)
+wrote 60 rows to results\experiments\planted_runs_data_size.csv

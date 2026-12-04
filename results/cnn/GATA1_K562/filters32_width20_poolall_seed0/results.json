@@ -1,0 +1,62 @@
+{
+  "dataset": "GATA1_K562",
+  "settings": {
+    "dataset": "GATA1_K562",
+    "reference_motifs": null,
+    "filter_count": 32,
+    "filter_width": 20,
+    "pool_width": null,
+    "max_epochs": 50,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "patience_epochs": 5,
+    "seed": 0,
+    "train_peaks": null,
+    "device": "cpu",
+    "out": "C:\\Projects\\BioProject\\results\\cnn"
+  },
+  "examples": {
+    "train_with_reverse_strand": 50600,
+    "valid": 1784,
+    "test": 2238
+  },
+  "training_seconds": 33.7,
+  "test_prediction_seconds": 0.02,
+  "epochs_run": 17,
+  "best_epoch": 12,
+  "stopped_early": true,
+  "test_auroc": {
+    "trained": 0.9599843790055752,
+    "untrained": 0.48355203524147455
+  },
+  "motif_comparison": {
+    "MA0035.5": {
+      "reference_consensus": "CTAATCT",
+      "trained_best_filter": 7,
+      "trained_similarity": 0.886832178345408,
+      "trained_consensus": "CTTATCTGTAAGAACCAGAT",
+      "alignment": {
+        "offset": 0,
+        "strand": "+",
+        "overlap": 7
+      },
+      "untrained_best_filter": 16,
+      "untrained_similarity": 0.7922094292715061,
+      "jaspar_pwm_test_auroc": 0.7880631963461567
+    },
+    "MA0036.4": {
+      "reference_consensus": "CTTATCT",
+      "trained_best_filter": 14,
+      "trained_similarity": 0.9991171226501285,
+      "trained_consensus": "CCTTCCTTTTCTTATCTGTG",
+      "alignment": {
+        "offset": -10,
+        "strand": "+",
+        "overlap": 7
+      },
+      "untrained_best_filter": 28,
+      "untrained_similarity": 0.7269125404802729,
+      "jaspar_pwm_test_auroc": 0.8801659690726672
+    }
+  }
+}

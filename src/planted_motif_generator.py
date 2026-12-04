@@ -1,25 +1,32 @@
-"""Make random DNA sequences with a known motif hidden in them.
+"""Make test data with a known answer: random DNA with a motif hidden in it.
 
-Real ChIP-seq peaks never tell you exactly where the binding site is, so
-a motif finder can't be scored precisely on them. Here we write the answer
-key ourselves: choose a motif, hide a slightly mutated copy of it in each
+Where this fits
+---------------
+Real ChIP-seq peaks never say exactly where the binding site is, so a
+motif finder can't be scored precisely on them. Here we write the answer
+key ourselves: choose a motif, hide a slightly changed copy of it in each
 random sequence, and record where every copy went. A motif finder gets
-only the sequences; we check whether it recovers the motif and positions.
+only the sequences; evaluate_motifs.py checks whether it recovered the
+motif and the positions.
 
-This is the "planted (k, d)-motif" setup from Pevzner & Sze (2000):
+This is the "planted (k, d)-motif" problem (Pevzner & Sze 2000):
     k = motif length
-    d = number of letters changed in every planted copy
+    d = letters changed in every planted copy (real sites are never exact copies)
 
-The knobs (sequence count, length, k, d, the fraction of sequences that
-get a copy) let us measure how discovery degrades as the problem gets
-harder, which is one of the questions in the course brief.
+Varying the settings (number and length of sequences, k, d, share of
+sequences that get a copy) measures how discovery degrades as the problem
+gets harder: the course brief's questions on accuracy and noise.
 
-Conventions (see docs/work-plan.md):
+Order of use
+------------
+    generate_sequences_with_planted_motif  (calls the helpers below)
+    -> a motif finder -> evaluate_motifs.score_against_planted_motif
+
+Conventions (docs/work-plan.md):
     a sequence    uppercase str over ACGT
     a start       0-based position of the copy's first base, forward strand
 
-Status: stubs only. Every function raises NotImplementedError until
-written. Acceptance checks are listed in docs/work-plan.md.
+Status: implemented. Acceptance checks are in docs/work-plan.md.
 """
 
 from __future__ import annotations
@@ -34,27 +41,27 @@ UNIFORM_BASE_PROBABILITIES = (0.25, 0.25, 0.25, 0.25)
 
 @dataclass
 class PlantedMotifDataset:
-    """Everything generate_sequences_with_planted_motif() makes: the input and its answer key.
+    """The sequences to give a motif finder, together with the answer key.
 
     Attributes
     ----------
     sequences : list[str]
-        The sequences to give a motif finder, all the same length.
+        The input for a motif finder, all the same length.
     motif : str
-        The unmutated motif (the consensus) that copies were made from.
+        The original motif every copy was made from.
     substitution_count : int
         d: letters changed in every planted copy.
     motif_starts : list[int | None]
-        One entry per sequence: 0-based start of the planted copy, or
-        None if that sequence got no copy (see fraction_with_motif).
+        Per sequence: 0-based start of its planted copy, or None if it got
+        no copy (see fraction_with_motif).
     planted_copies : list[str | None]
-        One entry per sequence: the mutated copy exactly as it reads on
-        the forward strand of that sequence, or None if none was planted.
+        Per sequence: the changed copy exactly as it reads in that
+        sequence, or None.
     strands : list[str | None]
-        One entry per sequence: "+" if the copy was planted as written,
-        "-" if planted as its reverse complement, None if no copy.
+        Per sequence: "+" if planted as written, "-" if planted as its
+        reverse complement, None if no copy.
     seed : int | None
-        The random seed used, so the dataset can be made again exactly.
+        The random seed used, so the exact same dataset can be remade.
     """
 
     sequences: list[str]
@@ -70,87 +77,101 @@ def random_dna_sequences(sequence_count: int, sequence_length: int,
                          rng: np.random.Generator,
                          base_probabilities: tuple[float, float, float, float]
                          = UNIFORM_BASE_PROBABILITIES) -> list[str]:
-    """Make background DNA: random sequences with no motif in them.
+    """Make background DNA: random sequences that the motif will be hidden in.
+
+    Why: the "haystack". Anything a method finds in it beyond the planted
+    copies is noise.
+    Used by: generate_sequences_with_planted_motif.
 
     Parameters
     ----------
     sequence_count : int
-        How many sequences to make.
+        How many sequences.
     sequence_length : int
-        Length of each sequence, in bases.
+        Length of each, in bases.
     rng : np.random.Generator
-        Source of randomness, e.g. np.random.default_rng(seed). Passing it
-        in (rather than seeding inside) keeps a whole run reproducible
-        from one seed.
+        Source of randomness, e.g. np.random.default_rng(seed). Passed in
+        rather than seeded here, so one seed reproduces a whole run.
     base_probabilities : (float, float, float, float)
-        Probability of A, C, G, T at each position; must sum to 1.
-        Default uniform. Use e.g. (0.3, 0.2, 0.2, 0.3) to imitate an
-        AT-rich genome.
+        Chance of A, C, G, T at each position; must sum to 1. Default
+        uniform; e.g. (0.3, 0.2, 0.2, 0.3) imitates AT-rich DNA.
 
     Returns
     -------
     list[str]
-        `sequence_count` strings over ACGT, each `sequence_length` long.
+        `sequence_count` ACGT strings, each `sequence_length` long.
     """
-    raise NotImplementedError
+    codes = rng.choice(4, size=(sequence_count, sequence_length), p=base_probabilities)
+    letters = np.array(list(BASES))[codes]
+    return ["".join(row) for row in letters]
 
 
 def random_motif(motif_length: int, rng: np.random.Generator) -> str:
-    """Pick a random motif to hide, each base equally likely.
+    """Pick a random motif to hide (each base equally likely).
+
+    Why: the "needle". Random, so results don't depend on one lucky motif.
+    Used by: generate_sequences_with_planted_motif when no motif is given.
 
     Parameters
     ----------
     motif_length : int
-        k, the motif length in bases.
+        k, in bases.
     rng : np.random.Generator
         Source of randomness.
 
     Returns
     -------
     str
-        A random ACGT string of length `motif_length`.
+        Random ACGT string of length `motif_length`.
     """
-    raise NotImplementedError
+    return random_dna_sequences(1, motif_length, rng)[0]
 
 
-def mutate_exactly(motif: str, substitution_count: int, rng: np.random.Generator) -> str:
-    """Return a copy of `motif` with exactly `substitution_count` letters changed.
+def copy_with_exact_substitutions(motif: str, substitution_count: int,
+                                  rng: np.random.Generator) -> str:
+    """Copy a motif, changing exactly `substitution_count` letters to different letters.
 
-    Picks `substitution_count` distinct positions and replaces each base
-    with one of the three *other* bases, so the copy is always exactly
-    that Hamming distance from the motif (never fewer, which would happen
-    if a "substitution" could pick the same base).
+    Why: real binding sites are variations on the motif, never exact
+    copies; d controls how hard the problem is.
+    How: pick `substitution_count` different positions; replace each base
+    with one of the three *other* bases (never the same one, otherwise
+    the copy could end up closer to the motif than d).
+    Used by: generate_sequences_with_planted_motif, once per planted copy.
 
     Parameters
     ----------
     motif : str
-        The motif to copy (ACGT).
+        ACGT motif to copy.
     substitution_count : int
-        d, how many positions to change. 0 returns the motif unchanged.
-        Must be between 0 and len(motif).
+        d, letters to change: 0 returns an exact copy; at most len(motif).
     rng : np.random.Generator
         Source of randomness.
 
     Returns
     -------
     str
-        Same length as `motif`, differing from it at exactly
-        `substitution_count` positions.
+        Same length as `motif`, differing at exactly `substitution_count` positions.
 
     Raises
     ------
     ValueError
         If substitution_count < 0 or > len(motif).
     """
-    raise NotImplementedError
+    if not 0 <= substitution_count <= len(motif):
+        raise ValueError(f"substitution_count must be between 0 and {len(motif)}, got {substitution_count}")
+    letters = list(motif)
+    for position in rng.choice(len(motif), size=substitution_count, replace=False):
+        other_bases = [base for base in BASES if base != letters[position]]  # never the same base
+        letters[position] = str(rng.choice(other_bases))
+    return "".join(letters)
 
 
 def reverse_complement(sequence: str) -> str:
-    """The same DNA read from the other strand: reversed, with A<->T and C<->G swapped.
+    """The same piece of DNA read from the opposite strand: reversed, with A<->T and C<->G.
 
-    A transcription factor binds double-stranded DNA, so on the strand we
-    read, a binding site appears as the motif or as its reverse
-    complement.
+    Why: DNA is double-stranded, so a binding site on the strand we read
+    can appear as the motif or as its reverse complement.
+    Used by: generate_sequences_with_planted_motif when allow_reverse_strand is True.
 
     Parameters
     ----------
@@ -160,26 +181,27 @@ def reverse_complement(sequence: str) -> str:
     Returns
     -------
     str
-        The reverse complement, e.g. "AACG" -> "CGTT".
+        Reverse complement, e.g. "AACG" -> "CGTT".
     """
-    raise NotImplementedError
+    return sequence.translate(str.maketrans("ACGT", "TGCA"))[::-1]
 
 
 def insert_motif_copy(sequence: str, motif_copy: str, start: int) -> str:
-    """Overwrite `sequence` at `start` with `motif_copy`.
+    """Write a motif copy into a sequence at a given position, replacing the bases there.
 
-    The copy *replaces* bases (it is not inserted between them), so the
-    sequence length stays the same.
+    Why: hides the copy without changing the sequence length (all
+    sequences must stay the same length).
+    Used by: generate_sequences_with_planted_motif.
 
     Parameters
     ----------
     sequence : str
         Background sequence.
     motif_copy : str
-        The (already mutated, already oriented) copy to write in.
+        The copy to write (already changed and oriented).
     start : int
-        0-based position where the copy's first base goes.
-        Must satisfy 0 <= start <= len(sequence) - len(motif_copy).
+        0-based position of the copy's first base.
+        0 <= start <= len(sequence) - len(motif_copy).
 
     Returns
     -------
@@ -192,11 +214,17 @@ def insert_motif_copy(sequence: str, motif_copy: str, start: int) -> str:
     ValueError
         If the copy would run past either end of the sequence.
     """
-    raise NotImplementedError
+    if start < 0 or start + len(motif_copy) > len(sequence):
+        raise ValueError(f"a copy of length {len(motif_copy)} at start {start} does not fit in a sequence of length {len(sequence)}")
+    return sequence[:start] + motif_copy + sequence[start + len(motif_copy):]
 
 
 def hamming_distance(first: str, second: str) -> int:
-    """Number of positions at which two equal-length strings differ.
+    """Count the positions where two equal-length strings have different letters.
+
+    Why: checks copy_with_exact_substitutions changed exactly d letters,
+    and measures how close a found consensus is to the planted motif.
+    Used by: acceptance tests, evaluate_motifs.score_against_planted_motif.
 
     Parameters
     ----------
@@ -206,14 +234,16 @@ def hamming_distance(first: str, second: str) -> int:
     Returns
     -------
     int
-        Count of positions i where first[i] != second[i].
+        Number of positions i where first[i] != second[i].
 
     Raises
     ------
     ValueError
         If the lengths differ.
     """
-    raise NotImplementedError
+    if len(first) != len(second):
+        raise ValueError(f"lengths differ: {len(first)} vs {len(second)}")
+    return sum(a != b for a, b in zip(first, second))
 
 
 def generate_sequences_with_planted_motif(
@@ -227,48 +257,49 @@ def generate_sequences_with_planted_motif(
     base_probabilities: tuple[float, float, float, float] = UNIFORM_BASE_PROBABILITIES,
     seed: int | None = None,
 ) -> PlantedMotifDataset:
-    """Make a full test set: random sequences, motif copies hidden in them, and the answer key.
+    """Make one complete test set: random sequences with motif copies hidden in them, plus the answer key.
 
-    For each sequence chosen to carry a copy: make a copy of the motif
-    with exactly `substitution_count` changes (mutate_exactly), flip it
-    to the reverse strand with probability 0.5 if allowed
-    (reverse_complement), and write it at a uniformly random start
-    (insert_motif_copy).
+    Why: the main entry point; one call gives a motif finder its input and
+    evaluation its answers.
+    How: make background (random_dna_sequences); pick the motif
+    (random_motif, unless given); for each sequence chosen to carry a
+    copy, make a changed copy (copy_with_exact_substitutions), flip it to
+    the other strand half the time if allowed (reverse_complement), and
+    write it at a random position (insert_motif_copy).
 
     Parameters
     ----------
     sequence_count : int
-        How many sequences (the work plan's easy case uses 20).
+        How many sequences (the work plan's easy case: 20).
     sequence_length : int
-        Length of each sequence in bases (easy case: 200).
+        Length of each, in bases (easy case: 200).
     motif_length : int
-        k. Ignored if `motif` is given (its length is used instead).
+        k. Ignored if `motif` is given (its length is used).
     substitution_count : int
-        d, letters changed in every planted copy. 0 plants exact copies.
+        d, letters changed in every copy. 0 plants exact copies.
     fraction_with_motif : float
-        Share of sequences that get a copy, between 0 and 1. 1.0 means
-        every sequence has exactly one (the "one occurrence per sequence"
-        assumption EM and Gibbs make). Lower values add noise: some
-        sequences are pure background, as in real data. 0.0 gives the
-        negative control (nothing planted anywhere). The number of
-        sequences with a copy is round(fraction_with_motif * sequence_count).
+        Share of sequences that get a copy, 0 to 1. 1.0 = every sequence
+        has one (what EM and Gibbs assume). Lower = noisier: some
+        sequences are pure background, as in real data. 0.0 = negative
+        control, nothing planted. Copies go into
+        round(fraction_with_motif * sequence_count) sequences.
     allow_reverse_strand : bool
-        If True, each copy is planted as its reverse complement with
-        probability 0.5, as real binding sites are. Methods that scan only
-        one strand will do worse on this; that is the point of the switch.
+        If True, each copy is planted reverse-complemented with probability
+        0.5, as real sites are. Methods that search one strand only will do
+        worse: that is what this setting tests.
     motif : str | None
         Hide this motif instead of a random one (e.g. a JASPAR consensus).
     base_probabilities : (float, float, float, float)
-        Background base composition, A C G T. Default uniform.
+        Background composition, A C G T. Default uniform.
     seed : int | None
-        Random seed. The same seed and arguments always give the same
-        dataset. None picks a fresh random seed (recorded in the result).
+        Random seed: the same seed and settings always give the same
+        dataset. None picks a fresh seed (recorded in the result).
 
     Returns
     -------
     PlantedMotifDataset
-        The sequences plus, per sequence, the start, the exact copy and
-        the strand of what was planted (None where nothing was).
+        The sequences plus, per sequence, where the copy went, what it was
+        and which strand (None where nothing was planted).
 
     Raises
     ------
@@ -276,4 +307,36 @@ def generate_sequences_with_planted_motif(
         If motif_length > sequence_length, substitution_count is outside
         0..motif_length, or fraction_with_motif is outside 0..1.
     """
-    raise NotImplementedError
+    if seed is None:
+        seed = int(np.random.default_rng().integers(2**32))  # fresh seed, recorded in the result
+    rng = np.random.default_rng(seed)
+    if motif is None:
+        motif = random_motif(motif_length, rng)
+    motif_length = len(motif)
+
+    if motif_length > sequence_length:
+        raise ValueError(f"motif_length {motif_length} is longer than sequence_length {sequence_length}")
+    if not 0 <= substitution_count <= motif_length:
+        raise ValueError(f"substitution_count must be between 0 and {motif_length}, got {substitution_count}")
+    if not 0 <= fraction_with_motif <= 1:
+        raise ValueError(f"fraction_with_motif must be between 0 and 1, got {fraction_with_motif}")
+
+    sequences = random_dna_sequences(sequence_count, sequence_length, rng, base_probabilities)
+    motif_starts = [None] * sequence_count
+    planted_copies = [None] * sequence_count
+    strands = [None] * sequence_count
+
+    sequences_with_copy = rng.choice(sequence_count, size=round(fraction_with_motif * sequence_count),
+                                     replace=False)
+    for i in sequences_with_copy:
+        copy = copy_with_exact_substitutions(motif, substitution_count, rng)
+        strand = "+"
+        if allow_reverse_strand and rng.random() < 0.5:
+            copy, strand = reverse_complement(copy), "-"
+        start = int(rng.integers(sequence_length - motif_length + 1))  # any start where the copy fits
+        sequences[i] = insert_motif_copy(sequences[i], copy, start)
+        motif_starts[i], planted_copies[i], strands[i] = start, copy, strand
+
+    return PlantedMotifDataset(sequences=sequences, motif=motif, substitution_count=substitution_count,
+                               motif_starts=motif_starts, planted_copies=planted_copies,
+                               strands=strands, seed=seed)

@@ -1,0 +1,9 @@
+CTCF_K562: discover on 500 x 100 bp, test on 4741 peaks + 4741 negatives
+  median_string k= 8    54.4s  CAGGGGGC
+  em            k=15    12.3s  GCCACCAGGTGGCGC
+  gibbs         k=15    60.1s  CGCCACCTGGTGGCG
+GATA1_K562: discover on 500 x 100 bp, test on 1119 peaks + 1119 negatives
+  median_string k= 8    55.8s  CAGATAAG
+  em            k= 8    13.7s  CTGATAAG
+  gibbs         k= 8    63.2s  CTGATAAG
+wrote 17 rows to C:\Projects\BioProject\results\experiments\real_data_runs.csv

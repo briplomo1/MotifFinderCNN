@@ -1,0 +1,48 @@
+{
+  "dataset": "CTCF_K562",
+  "settings": {
+    "dataset": "CTCF_K562",
+    "reference_motifs": null,
+    "filter_count": 32,
+    "filter_width": 20,
+    "pool_width": null,
+    "max_epochs": 50,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "patience_epochs": 5,
+    "seed": 0,
+    "train_peaks": null,
+    "device": "cpu",
+    "out": "C:\\Projects\\BioProject\\results\\cnn"
+  },
+  "examples": {
+    "train_with_reverse_strand": 202340,
+    "valid": 6678,
+    "test": 9482
+  },
+  "training_seconds": 81.9,
+  "test_prediction_seconds": 0.09,
+  "epochs_run": 11,
+  "best_epoch": 6,
+  "stopped_early": true,
+  "test_auroc": {
+    "trained": 0.9696526875531569,
+    "untrained": 0.4966433808731659
+  },
+  "motif_comparison": {
+    "MA0139.2": {
+      "reference_consensus": "GCCACCAGGGGGCGC",
+      "trained_best_filter": 30,
+      "trained_similarity": 0.9862262311335773,
+      "trained_consensus": "GGTCAATAGCGCCCCCTAGT",
+      "alignment": {
+        "offset": 3,
+        "strand": "-",
+        "overlap": 12
+      },
+      "untrained_best_filter": 9,
+      "untrained_similarity": 0.7332858093967619,
+      "jaspar_pwm_test_auroc": 0.9023489304505331
+    }
+  }
+}
